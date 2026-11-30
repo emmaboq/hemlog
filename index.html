@@ -1611,7 +1611,7 @@
   </div>
 
 
-  <!-- Molnsynk-modal (JSONBin / filbackup) -->
+    <!-- Molnsynk-modal (JSONBin / filbackup) -->
   <div class="modal-backdrop" id="syncModalBackdrop" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
       <div class="modal-head">
@@ -1631,11 +1631,11 @@
         <div class="form-grid">
           <div class="form-field">
             <label for="syncBinIdInput">Bin ID</label>
-            <input id="syncBinIdInput" type="text" placeholder="t.ex. 67a1b2c3d4e5f67890123456" />
+            <input id="syncBinIdInput" type="text" placeholder="t.ex. 67a1b2c3d4e5f67890123456" autocomplete="off" />
           </div>
           <div class="form-field">
             <label for="syncApiKeyInput">X-Master-Key / API Key</label>
-            <input id="syncApiKeyInput" type="text" placeholder="Din hemliga nyckel..." />
+            <input id="syncApiKeyInput" type="password" placeholder="Din hemliga nyckel..." autocomplete="off" />
           </div>
         </div>
 
@@ -1652,24 +1652,6 @@
           <button type="button" id="saveSyncConfigBtn">Spara inställningar</button>
         </div>
         <div class="sync-log" id="syncStatusLog"></div>
-      </div>
-
-      <div class="sync-box">
-        <div class="modal-group-title">
-          <span>Kalkylark (Google Sheets via Apps Script)</span>
-        </div>
-        <div class="section-sub" style="margin-bottom: 10px;">
-          Klistra in din publicerade <strong>Apps Script Web App-URL</strong> (som läser/skriver en cell i ett Google Sheet) så kan du hämta och spara listan direkt mot kalkylarket.
-        </div>
-        <div class="form-field" style="margin-bottom: 4px;">
-          <label for="syncSheetsUrlInput">Apps Script Web App-URL</label>
-          <input id="syncSheetsUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
-        </div>
-        <div class="sync-actions-row">
-          <button type="button" class="primary" id="sheetsPullBtn">↓ Hämta från kalkylark</button>
-          <button type="button" id="sheetsPushBtn">↑ Spara till kalkylark</button>
-        </div>
-        <div class="sync-log" id="sheetsStatusLog"></div>
       </div>
 
       <div class="sync-box" style="margin-bottom: 0;">
