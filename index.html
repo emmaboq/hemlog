@@ -7972,7 +7972,6 @@
           return {
             binId: String(parsed.binId || "").trim(),
             apiKey: String(parsed.apiKey || "").trim(),
-            sheetsUrl: String(parsed.sheetsUrl || "").trim(),
             autoSync: Boolean(parsed.autoSync),
             lastSyncAt: parsed.lastSyncAt || ""
           };
@@ -7980,7 +7979,7 @@
       } catch (e) {
         console.warn("Kunde inte läsa synk-inställningar:", e);
       }
-      return { binId: "", apiKey: "", sheetsUrl: "", autoSync: false, lastSyncAt: "" };
+      return { binId: "", apiKey: "", autoSync: false, lastSyncAt: "" };
     }
 
     let syncConfig = loadSyncConfig();
@@ -7989,10 +7988,18 @@
     function saveSyncConfig() {
       try {
         localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
+        const verify = localStorage.getItem(SYNC_CONFIG_KEY);
+        if (!verify) {
+          setSyncStatus("error", "Webbläsaren blockerade lokal lagring (kontrollera privat läge).");
+          return false;
+        }
       } catch (e) {
         console.warn("Kunde inte spara synk-inställningar:", e);
+        setSyncStatus("error", `Kunde inte spara lokalt: ${e.message}`);
+        return false;
       }
       updateSyncUiIndicator();
+      return true;
     }
 
     function setSyncStatus(mode, message) {
@@ -8014,7 +8021,7 @@
         if (syncConfig.lastSyncAt) {
           lastTextEl.textContent = `Senast synkad: ${syncConfig.lastSyncAt}`;
         } else if (hasConfig) {
-          lastTextEl.textContent = "Konfigurerad (ej synkad än)";
+          lastTextEl.textContent = "Inställningar sparade (ej synkad än)";
         } else {
           lastTextEl.textContent = "Ej konfigurerad";
         }
@@ -8028,84 +8035,11 @@
     function readSyncInputsIntoConfig() {
       const binEl = document.getElementById("syncBinIdInput");
       const keyEl = document.getElementById("syncApiKeyInput");
-      const urlEl = document.getElementById("syncSheetsUrlInput");
       const autoEl = document.getElementById("syncAutoCheckbox");
       if (binEl) syncConfig.binId = binEl.value.trim();
       if (keyEl) syncConfig.apiKey = keyEl.value.trim();
-      if (urlEl) syncConfig.sheetsUrl = urlEl.value.trim();
       if (autoEl) syncConfig.autoSync = Boolean(autoEl.checked);
-      saveSyncConfig();
-    }
-
-    function setSheetsStatus(mode, message) {
-      const dot = document.getElementById("headerSyncDot");
-      const logEl = document.getElementById("sheetsStatusLog");
-      if (dot) {
-        dot.classList.remove("connected", "busy", "error");
-        if (mode) dot.classList.add(mode);
-      }
-      if (logEl && typeof message === "string") {
-        logEl.textContent = message;
-      }
-    }
-
-    async function pushToSheets(silent = false) {
-      readSyncInputsIntoConfig();
-      if (!syncConfig.sheetsUrl) {
-        if (!silent) setSheetsStatus("error", "Fyll i Apps Script Web App-URL först.");
-        return false;
-      }
-      setSheetsStatus("busy", "Sparar till kalkylarket...");
-      try {
-        const res = await fetch(syncConfig.sheetsUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(buildCloudPayload())
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        syncConfig.lastSyncAt = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        saveSyncConfig();
-        setSheetsStatus("connected", `Sparat till kalkylarket (${syncConfig.lastSyncAt}).`);
-        return true;
-      } catch (err) {
-        setSheetsStatus("error", `Kunde inte spara till kalkylarket: ${err.message}`);
-        return false;
-      }
-    }
-
-    async function pullFromSheets(silent = false) {
-      readSyncInputsIntoConfig();
-      if (!syncConfig.sheetsUrl) {
-        if (!silent) setSheetsStatus("error", "Fyll i Apps Script Web App-URL först.");
-        return false;
-      }
-      setSheetsStatus("busy", "Hämtar från kalkylarket...");
-      try {
-        const res = await fetch(syncConfig.sheetsUrl, { method: "GET" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const jsonResp = await res.json();
-        const cloudData = extractCloudData(jsonResp);
-        if (!cloudData || !Array.isArray(cloudData.items)) {
-          throw new Error("Ogiltigt dataformat i kalkylarket");
-        }
-        state = {
-          rooms: Array.isArray(cloudData.rooms) ? cloudData.rooms : [...(INITIAL_DATA.rooms || [])],
-          items: cloudData.items,
-          sidebarWidth: cloudData.sidebarWidth || state.sidebarWidth || DEFAULT_SIDEBAR_WIDTH
-        };
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-        if (typeof applySidebarWidth === "function") {
-          applySidebarWidth(state.sidebarWidth || DEFAULT_SIDEBAR_WIDTH);
-        }
-        render();
-        syncConfig.lastSyncAt = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        saveSyncConfig();
-        setSheetsStatus("connected", `Hämtade ${state.items.length} punkter från kalkylarket (${syncConfig.lastSyncAt}).`);
-        return true;
-      } catch (err) {
-        setSheetsStatus("error", `Kunde inte hämta från kalkylarket: ${err.message}`);
-        return false;
-      }
+      return saveSyncConfig();
     }
 
     function buildCloudPayload() {
@@ -8132,7 +8066,7 @@
     }
 
     async function pushToCloud(silent = false) {
-      readSyncInputsIntoConfig();
+      if (!readSyncInputsIntoConfig()) return false;
       if (!syncConfig.binId || !syncConfig.apiKey) {
         if (!silent) setSyncStatus("error", "Fyll i både Bin ID och API Key först.");
         return false;
@@ -8161,7 +8095,7 @@
     }
 
     async function pullFromCloud(silent = false) {
-      readSyncInputsIntoConfig();
+      if (!readSyncInputsIntoConfig()) return false;
       if (!syncConfig.binId || !syncConfig.apiKey) {
         if (!silent) setSyncStatus("error", "Fyll i både Bin ID och API Key först.");
         return false;
@@ -8216,18 +8150,23 @@
     };
 
     function openSyncModal() {
+      syncConfig = loadSyncConfig();
       document.getElementById("syncBinIdInput").value = syncConfig.binId || "";
       document.getElementById("syncApiKeyInput").value = syncConfig.apiKey || "";
-      document.getElementById("syncSheetsUrlInput").value = syncConfig.sheetsUrl || "";
       document.getElementById("syncAutoCheckbox").checked = Boolean(syncConfig.autoSync);
-      setSyncStatus(syncConfig.binId && syncConfig.apiKey ? "connected" : "", "");
       updateSyncUiIndicator();
+      const hasCfg = Boolean(syncConfig.binId && syncConfig.apiKey);
+      setSyncStatus(
+        hasCfg ? "connected" : "",
+        hasCfg ? "Bin ID och API Key är inlästa från denna enhet." : "Fyll i Bin ID och API Key för att synka."
+      );
       const backdrop = document.getElementById("syncModalBackdrop");
       backdrop.classList.add("open");
       backdrop.setAttribute("aria-hidden", "false");
     }
 
     function closeSyncModal() {
+      readSyncInputsIntoConfig();
       const backdrop = document.getElementById("syncModalBackdrop");
       backdrop.classList.remove("open");
       backdrop.setAttribute("aria-hidden", "true");
@@ -8240,15 +8179,21 @@
       if (e.target.id === "syncModalBackdrop") closeSyncModal();
     });
 
+    document.getElementById("syncBinIdInput")?.addEventListener("change", readSyncInputsIntoConfig);
+    document.getElementById("syncApiKeyInput")?.addEventListener("change", readSyncInputsIntoConfig);
+    document.getElementById("syncAutoCheckbox")?.addEventListener("change", readSyncInputsIntoConfig);
+
     document.getElementById("saveSyncConfigBtn")?.addEventListener("click", () => {
-      readSyncInputsIntoConfig();
-      setSyncStatus(syncConfig.binId && syncConfig.apiKey ? "connected" : "", "Synkinställningar sparade lokalt på denna enhet.");
+      if (!readSyncInputsIntoConfig()) return;
+      const ok = Boolean(syncConfig.binId && syncConfig.apiKey);
+      setSyncStatus(
+        ok ? "connected" : "",
+        ok ? "Bin ID och API Key sparade lokalt på denna enhet." : "Inställningarna sparades, men både Bin ID och API Key behövs för molnsynk."
+      );
     });
 
     document.getElementById("syncPushBtn")?.addEventListener("click", () => pushToCloud(false));
     document.getElementById("syncPullBtn")?.addEventListener("click", () => pullFromCloud(false));
-    document.getElementById("sheetsPushBtn")?.addEventListener("click", () => pushToSheets(false));
-    document.getElementById("sheetsPullBtn")?.addEventListener("click", () => pullFromSheets(false));
 
     document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
       const payload = JSON.stringify(buildCloudPayload(), null, 2);
