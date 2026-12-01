@@ -8274,7 +8274,7 @@
       return match ? match[1] : s.replace(/^\/+|\/+$/g, "");
     }
 
-    function loadSyncConfig() {
+function loadSyncConfig() {
       try {
         const raw = localStorage.getItem(SYNC_CONFIG_KEY);
         if (raw) {
@@ -8299,6 +8299,22 @@
 
     function saveSyncConfig() {
       try {
+        const existingRaw = localStorage.getItem(SYNC_CONFIG_KEY);
+        if (existingRaw) {
+          const existing = JSON.parse(existingRaw);
+          if (!syncConfig.binId && existing.binId) {
+            syncConfig.binId = normalizeBinId(existing.binId);
+          }
+          if (!syncConfig.apiKey && existing.apiKey) {
+            syncConfig.apiKey = String(existing.apiKey).trim();
+          }
+          if (!syncConfig.lastSyncAt && existing.lastSyncAt) {
+            syncConfig.lastSyncAt = existing.lastSyncAt;
+          }
+          if (!syncConfig.lastCloudUpdatedAt && existing.lastCloudUpdatedAt) {
+            syncConfig.lastCloudUpdatedAt = existing.lastCloudUpdatedAt;
+          }
+        }
         localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
         const verify = localStorage.getItem(SYNC_CONFIG_KEY);
         if (!verify) {
@@ -8344,17 +8360,28 @@
       }
     }
 
-    function readSyncInputsIntoConfig() {
+    function readSyncInputsIntoConfig({ allowEmptyOverwrite = false } = {}) {
       const binEl = document.getElementById("syncBinIdInput");
       const keyEl = document.getElementById("syncApiKeyInput");
       const autoEl = document.getElementById("syncAutoCheckbox");
+      const modalOpen = document.getElementById("syncModalBackdrop")?.classList.contains("open");
+
       if (binEl) {
         const cleaned = normalizeBinId(binEl.value);
-        syncConfig.binId = cleaned;
-        if (binEl.value !== cleaned) binEl.value = cleaned;
+        if (cleaned || allowEmptyOverwrite || modalOpen) {
+          syncConfig.binId = cleaned;
+        }
+        if (binEl.value !== cleaned && cleaned) binEl.value = cleaned;
       }
-      if (keyEl) syncConfig.apiKey = keyEl.value.trim();
-      if (autoEl) syncConfig.autoSync = Boolean(autoEl.checked);
+      if (keyEl) {
+        const trimmedKey = keyEl.value.trim();
+        if (trimmedKey || allowEmptyOverwrite || modalOpen) {
+          syncConfig.apiKey = trimmedKey;
+        }
+      }
+      if (autoEl && (modalOpen || allowEmptyOverwrite || autoEl.checked || !syncConfig.autoSync)) {
+        syncConfig.autoSync = Boolean(autoEl.checked);
+      }
       return saveSyncConfig();
     }
 
@@ -8438,7 +8465,7 @@
     }
 
     async function pushToCloud(silent = false) {
-      if (!readSyncInputsIntoConfig()) return false;
+      if (!silent && !readSyncInputsIntoConfig()) return false;
       if (!syncConfig.binId || !syncConfig.apiKey) {
         if (!silent) setSyncStatus("error", "Fyll i både Bin ID och API Key först.");
         return false;
@@ -8473,7 +8500,7 @@
     }
 
     async function pullFromCloud(silent = false) {
-      if (!readSyncInputsIntoConfig()) return false;
+      if (!silent && !readSyncInputsIntoConfig()) return false;
       if (!syncConfig.binId || !syncConfig.apiKey) {
         if (!silent) setSyncStatus("error", "Fyll i både Bin ID och API Key först.");
         return false;
@@ -8568,19 +8595,18 @@
       if (e.target.id === "syncModalBackdrop") closeSyncModal();
     });
 
-    document.getElementById("syncBinIdInput")?.addEventListener("change", readSyncInputsIntoConfig);
-    document.getElementById("syncApiKeyInput")?.addEventListener("change", readSyncInputsIntoConfig);
-    document.getElementById("syncAutoCheckbox")?.addEventListener("change", readSyncInputsIntoConfig);
+    document.getElementById("syncBinIdInput")?.addEventListener("change", () => readSyncInputsIntoConfig());
+    document.getElementById("syncApiKeyInput")?.addEventListener("change", () => readSyncInputsIntoConfig());
+    document.getElementById("syncAutoCheckbox")?.addEventListener("change", () => readSyncInputsIntoConfig());
 
     document.getElementById("saveSyncConfigBtn")?.addEventListener("click", () => {
-      if (!readSyncInputsIntoConfig()) return;
+      if (!readSyncInputsIntoConfig({ allowEmptyOverwrite: true })) return;
       const ok = Boolean(syncConfig.binId && syncConfig.apiKey);
       setSyncStatus(
         ok ? "connected" : "",
         ok ? "Bin ID och API Key sparade lokalt på denna enhet." : "Inställningarna sparades, men både Bin ID och API Key behövs för molnsynk."
       );
     });
-
     document.getElementById("createBinBtn")?.addEventListener("click", createCloudBin);
     document.getElementById("syncPushBtn")?.addEventListener("click", () => pushToCloud(false));
     document.getElementById("syncPullBtn")?.addEventListener("click", () => pullFromCloud(false));
