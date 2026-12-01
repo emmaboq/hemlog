@@ -653,6 +653,123 @@
       border-color: var(--cat-border);
       font-weight: 600;
     }
+    /* Individuella färger per kategori */
+    .tag.cat-tag[data-cat="1 Fixa/laga"], .pill-opt.cat-opt[data-cat="1 Fixa/laga"].checked {
+      background: #fee2e2; color: #991b1b; border-color: #fca5a5;
+    }
+    .tag.cat-tag[data-cat="2 Städa"], .pill-opt.cat-opt[data-cat="2 Städa"].checked {
+      background: #cffafe; color: #155e75; border-color: #67e8f9;
+    }
+    .tag.cat-tag[data-cat="3 Renovering"], .pill-opt.cat-opt[data-cat="3 Renovering"].checked {
+      background: #fef3c7; color: #92400e; border-color: #fcd34d;
+    }
+    .tag.cat-tag[data-cat="4 Snygga till"], .pill-opt.cat-opt[data-cat="4 Snygga till"].checked {
+      background: #fae8ff; color: #86198f; border-color: #f0abfc;
+    }
+    .tag.cat-tag[data-cat="5 Nytt"], .pill-opt.cat-opt[data-cat="5 Nytt"].checked {
+      background: #dcfce7; color: #166534; border-color: #86efac;
+    }
+    .tag.cat-tag[data-cat="7 Köpa"], .pill-opt.cat-opt[data-cat="7 Köpa"].checked {
+      background: #ffedd5; color: #9a3412; border-color: #fdba74;
+    }
+    .tag.cat-tag[data-cat="8 Underhåll"], .pill-opt.cat-opt[data-cat="8 Underhåll"].checked {
+      background: #e0e7ff; color: #3730a3; border-color: #a5b4fc;
+    }
+    .tag.cat-tag[data-cat="9 Varje år"], .pill-opt.cat-opt[data-cat="9 Varje år"].checked {
+      background: #d1fae5; color: #065f46; border-color: #6ee7b7;
+    }
+    .tag.cat-tag[data-cat="Elektriker"], .pill-opt.cat-opt[data-cat="Elektriker"].checked {
+      background: #fef9c3; color: #854d0e; border-color: #fde047;
+    }
+    .tag.cat-tag[data-cat="_custom_0"], .pill-opt.cat-opt[data-cat="_custom_0"].checked {
+      background: #e0f2fe; color: #075985; border-color: #7dd3fc;
+    }
+    .tag.cat-tag[data-cat="_custom_1"], .pill-opt.cat-opt[data-cat="_custom_1"].checked {
+      background: #fce7f3; color: #9d174d; border-color: #f9a8d4;
+    }
+    .tag.cat-tag[data-cat="_custom_2"], .pill-opt.cat-opt[data-cat="_custom_2"].checked {
+      background: #ede9fe; color: #5b21b6; border-color: #c4b5fd;
+    }
+    .tag.cat-tag[data-cat="_custom_3"], .pill-opt.cat-opt[data-cat="_custom_3"].checked {
+      background: #f1f5f9; color: #334155; border-color: #cbd5e1;
+    }
+
+    /* Bifogade filer i modal & listkort */
+    .att-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.67rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #f0f9ff;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .att-section {
+      margin-top: 10px;
+    }
+    .att-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .att-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 0.8rem;
+    }
+    .att-item-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .att-thumb {
+      width: 34px;
+      height: 34px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .att-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .att-name {
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .att-size {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .att-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .att-empty {
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 6px 2px;
+    }
+
 
     .tag.prio-tag {
       background: var(--prio-soft);
@@ -1590,6 +1707,19 @@
             </div>
             <div id="editSubParentInfo" class="section-sub"></div>
           </div>
+        </div>
+
+        <div class="modal-group" id="editAttachmentGroup">
+          <div class="modal-group-title">
+            <span>Bifogade filer</span>
+            <span id="editAttachmentCount" class="section-sub">0 filer</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn-xs" id="attachFileBtn">+ Bifoga fil</button>
+            <input type="file" id="attachFileInput" multiple style="display:none;" />
+            <span class="section-sub">Max 1,5 MB per fil (sparas lokalt &amp; i JSON/molnsynk)</span>
+          </div>
+          <div class="att-list" id="editAttachmentList"></div>
         </div>
 
         <div class="form-field" style="padding: 0 4px;">
@@ -7033,7 +7163,123 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {
         console.warn("Kunde inte spara till localStorage:", err);
+        if (err && (err.name === "QuotaExceededError" || err.code === 22)) {
+          alert("Webbläsarens lokala lagring är full (ofta p.g.a. stora bifogade filer). Ta bort någon bilaga eller använd molnsynk/JSON-backup.");
+        }
       }
+    }
+
+
+    const KNOWN_CAT_COLORS = new Set([
+      "1 Fixa/laga", "2 Städa", "3 Renovering", "4 Snygga till",
+      "5 Nytt", "7 Köpa", "8 Underhåll", "9 Varje år", "Elektriker"
+    ]);
+
+    function getCategoryColorAttr(catName) {
+      const clean = String(catName || "").trim();
+      if (!clean) return "";
+      if (KNOWN_CAT_COLORS.has(clean)) return clean;
+      let hash = 0;
+      for (let i = 0; i < clean.length; i++) {
+        hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+      }
+      return `_custom_${hash % 4}`;
+    }
+
+    const MAX_ATTACHMENT_BYTES = 1.5 * 1024 * 1024;
+    let draftAttachments = [];
+
+    function formatFileSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function countAttachmentsInTree(children) {
+      if (!Array.isArray(children)) return 0;
+      let total = 0;
+      for (const ch of children) {
+        total += Array.isArray(ch.attachments) ? ch.attachments.length : 0;
+        if (Array.isArray(ch.children) && ch.children.length > 0) {
+          total += countAttachmentsInTree(ch.children);
+        }
+      }
+      return total;
+    }
+
+    function renderAttachmentBadgeHtml(attachments) {
+      const arr = Array.isArray(attachments) ? attachments : [];
+      if (arr.length === 0) return "";
+      const label = arr.length === 1 ? "1 fil" : `${arr.length} filer`;
+      return `<span class="att-badge" title="${escapeHtml(arr.map(a => a.name).join(", "))}">📎 ${escapeHtml(label)}</span>`;
+    }
+
+    function downloadOrOpenAttachment(att) {
+      if (!att || !att.dataUrl) return;
+      if (String(att.type || "").startsWith("image/")) {
+        const win = window.open("", "_blank");
+        if (win) {
+          win.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(att.name)}</title><style>body{margin:0;background:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;}img{max-width:100%;max-height:100vh;border-radius:8px;}</style></head><body><img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" /></body></html>`);
+          win.document.close();
+          return;
+        }
+      }
+      const a = document.createElement("a");
+      a.href = att.dataUrl;
+      a.download = att.name || "bilaga";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function renderDraftAttachments() {
+      const listEl = document.getElementById("editAttachmentList");
+      const countEl = document.getElementById("editAttachmentCount");
+      if (!listEl || !countEl) return;
+
+      countEl.textContent = draftAttachments.length === 1 ? "1 fil" : `${draftAttachments.length} filer`;
+      if (draftAttachments.length === 0) {
+        listEl.innerHTML = `<div class="att-empty">Inga filer bifogade ännu.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = draftAttachments.map((att, idx) => {
+        const isImg = String(att.type || "").startsWith("image/") && att.dataUrl;
+        const thumbHtml = isImg
+          ? `<img class="att-thumb" src="${att.dataUrl}" alt="${escapeHtml(att.name)}" />`
+          : `<span class="att-badge">📄</span>`;
+        return `
+          <div class="att-item">
+            <div class="att-item-main">
+              ${thumbHtml}
+              <div class="att-meta">
+                <div class="att-name" title="${escapeHtml(att.name)}">${escapeHtml(att.name)}</div>
+                <div class="att-size">${escapeHtml(formatFileSize(att.size))}</div>
+              </div>
+            </div>
+            <div class="att-actions">
+              <button type="button" class="btn-xs open-att-btn" data-att-idx="${idx}">Öppna</button>
+              <button type="button" class="btn-xs danger del-att-btn" data-att-idx="${idx}">Ta bort</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".open-att-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const att = draftAttachments[Number(btn.dataset.attIdx)];
+          if (att) downloadOrOpenAttachment(att);
+        });
+      });
+
+      listEl.querySelectorAll(".del-att-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.attIdx);
+          draftAttachments.splice(i, 1);
+          renderDraftAttachments();
+        });
+      });
     }
 
     function escapeHtml(str) {
@@ -7221,7 +7467,9 @@
 
       if (q) {
         const collectSubText = (arr) => (arr || []).map(c => c.title + " " + collectSubText(c.children)).join(" ");
-        const hay = `${item.title} ${item.room} ${item.category} ${item.notes || ""} ${item.recurringText || ""} ${collectSubText(item.children)}`.toLowerCase();
+        const collectAttNames = (arr) => (arr || []).map(c => ((c.attachments || []).map(a => a.name).join(" ")) + " " + collectAttNames(c.children)).join(" ");
+        const itemAttNames = (item.attachments || []).map(a => a.name).join(" ");
+        const hay = `${item.title} ${item.room} ${item.category} ${item.notes || ""} ${item.recurringText || ""} ${itemAttNames} ${collectSubText(item.children)} ${collectAttNames(item.children)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -7254,7 +7502,7 @@
                   data-node-id="${escapeHtml(ch.id)}"
                   title="Klicka för att redigera underpunkt"
                 ><span class="sub-text">${escapeHtml(ch.title)}</span></button>
-
+                ${renderAttachmentBadgeHtml(ch.attachments)}
               </div>
               <div class="sub-actions">
                 <button
@@ -7296,15 +7544,26 @@
             />
             <div class="task-main">
               <div class="task-title-row">
-                <div class="task-title-left">
-                  <button type="button" class="task-title-btn open-edit-btn" data-id="${escapeHtml(item.id)}" title="Klicka för att redigera punkt">
-                    <span class="task-title">${escapeHtml(item.title || "(Utan rubrik)")}</span>
-                  </button>
-
-                </div>
                 ${(() => {
+                  const subAttTotal = countAttachmentsInTree(item.children);
+                  const ownAttTotal = Array.isArray(item.attachments) ? item.attachments.length : 0;
+                  const attSummary = [];
+                  if (ownAttTotal > 0) attSummary.push(ownAttTotal === 1 ? "1 fil" : `${ownAttTotal} filer`);
+                  if (subAttTotal > 0) attSummary.push(subAttTotal === 1 ? "1 underfil" : `${subAttTotal} underfiler`);
+                  const taskAttBadge = attSummary.length > 0
+                    ? `<span class="att-badge" title="Bifogade filer">📎 ${escapeHtml(attSummary.join(", "))}</span>`
+                    : "";
+                  return `<div class="task-title-left">
+                    <button type="button" class="task-title-btn open-edit-btn" data-id="${escapeHtml(item.id)}" title="Klicka för att redigera punkt">
+                      <span class="task-title">${escapeHtml(item.title || "(Utan rubrik)")}</span>
+                    </button>
+                    ${taskAttBadge}
+                  </div>`;
+                })()}
+                ${(() => {
+
                   const catHtml = item.category
-                    ? `<span class="tag cat-tag">${escapeHtml(item.category)}</span>`
+                    ? `<span class="tag cat-tag" data-cat="${escapeHtml(getCategoryColorAttr(item.category))}">${escapeHtml(item.category)}</span>`
                     : "";
 
                   const prioHtml = item.priority
@@ -7398,7 +7657,7 @@
       catPicker.innerHTML = catOptions.map(cat => {
         const isChecked = currentCat === cat;
         const labelText = cat === "" ? "Ingen kategori" : cat;
-        return `<label class="pill-opt cat-opt ${isChecked ? "checked" : ""}">
+        return `<label class="pill-opt cat-opt ${isChecked ? "checked" : ""}" data-cat="${escapeHtml(getCategoryColorAttr(cat))}">
           <input type="radio" name="editCategoryRadio" value="${escapeHtml(cat)}" ${isChecked ? "checked" : ""} />
           <span>${escapeHtml(labelText)}</span>
         </label>`;
@@ -7492,6 +7751,8 @@
       const backdrop = document.getElementById("editModalBackdrop");
       backdrop.classList.add("open");
       backdrop.setAttribute("aria-hidden", "false");
+      draftAttachments = Array.isArray(item.attachments) ? structuredClone(item.attachments) : [];
+      renderDraftAttachments();
       document.getElementById("editTitleInput").focus();
     }
 
@@ -7518,12 +7779,15 @@
       const backdrop = document.getElementById("editModalBackdrop");
       backdrop.classList.add("open");
       backdrop.setAttribute("aria-hidden", "false");
+      draftAttachments = Array.isArray(targetNode.attachments) ? structuredClone(targetNode.attachments) : [];
+      renderDraftAttachments();
       document.getElementById("editSubTitleInput").focus();
     }
 
     function closeEditModal() {
       editingItemId = null;
       editingSubContext = null;
+      draftAttachments = [];
       const backdrop = document.getElementById("editModalBackdrop");
       backdrop.classList.remove("open");
       backdrop.setAttribute("aria-hidden", "true");
@@ -7764,6 +8028,7 @@
         const trimmedSub = document.getElementById("editSubTitleInput").value.trim();
         if (!trimmedSub) return;
         targetNode.title = trimmedSub;
+        targetNode.attachments = structuredClone(draftAttachments);
         const subDone = document.getElementById("editDoneCheckbox").checked;
         targetNode.done = subDone;
         if (targetNode.children && targetNode.children.length > 0) {
@@ -7798,6 +8063,7 @@
       ).map(c => Number(c.value)).sort((a, b) => a - b);
 
       item.title = newTitle;
+      item.attachments = structuredClone(draftAttachments);
       item.room = document.getElementById("editRoomSelect").value || "ÖVRIGT";
       item.category = selectedCat.trim();
       item.priority = selectedPrio.trim();
@@ -7837,6 +8103,37 @@
       }
     });
 
+
+    document.getElementById("attachFileBtn")?.addEventListener("click", () => {
+      document.getElementById("attachFileInput")?.click();
+    });
+
+    document.getElementById("attachFileInput")?.addEventListener("change", async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const file of files) {
+        if (file.size > MAX_ATTACHMENT_BYTES) {
+          alert(`Filen "${file.name}" är större än 1,5 MB och hoppades över.`);
+          continue;
+        }
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(reader.error || new Error("Kunde inte läsa fil"));
+          reader.readAsDataURL(file);
+        });
+        draftAttachments.push({
+          id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          dataUrl
+        });
+      }
+      e.target.value = "";
+      renderDraftAttachments();
+    });
+
     document.getElementById("closeEditModalBtn").addEventListener("click", closeEditModal);
     document.getElementById("cancelEditModalBtn").addEventListener("click", closeEditModal);
     document.getElementById("editModalBackdrop").addEventListener("click", e => {
@@ -7856,10 +8153,15 @@
 
     document.getElementById("resetBtn").addEventListener("click", () => {
       if (!confirm("Vill du återställa allt till ursprungsläget från Excel-filen?")) return;
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem("hemlista_2026_v4_state");
-      localStorage.removeItem("hemlista_2026_v3_state");
-      localStorage.removeItem("hemlista_2026_v2_state");
+      for (const k of [
+        STORAGE_KEY, "hemlista_2026_v13_state", "hemlista_2026_v12_state",
+        "hemlista_2026_v11_state", "hemlista_2026_v10_state", "hemlista_2026_v9_state",
+        "hemlista_2026_v8_state", "hemlista_2026_v7_state", "hemlista_2026_v6_state",
+        "hemlista_2026_v5_state", "hemlista_2026_v4_state", "hemlista_2026_v3_state",
+        "hemlista_2026_v2_state"
+      ]) {
+        localStorage.removeItem(k);
+      }
       state = structuredClone(INITIAL_DATA);
       render();
     });
@@ -8211,7 +8513,7 @@
 
     function flattenTasksForExcel(items) {
       const rows = [
-        ["Rum", "Nivå", "Uppgift", "Status", "Kategori", "Prioritet", "Månader / Tidpunkt", "Notering"]
+        ["Rum", "Nivå", "Uppgift", "Status", "Kategori", "Prioritet", "Månader / Tidpunkt", "Notering", "Bifogade filer"]
       ];
 
       function formatSchedule(item) {
@@ -8243,7 +8545,8 @@
             category,
             priority,
             scheduleText,
-            ""
+            "",
+            (ch.attachments || []).map(a => a.name).join(", ")
           ]);
           if (Array.isArray(ch.children) && ch.children.length > 0) {
             walkChildren(ch.children, room, category, priority, scheduleText, depth + 1);
@@ -8264,7 +8567,8 @@
           item.category || "",
           item.priority || "",
           scheduleText,
-          item.notes || ""
+          item.notes || "",
+          (item.attachments || []).map(a => a.name).join(", ")
         ]);
         if (Array.isArray(item.children) && item.children.length > 0) {
           walkChildren(
