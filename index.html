@@ -1779,6 +1779,7 @@
         <div class="sync-actions-row">
           <button type="button" class="primary" id="syncPullBtn">↓ Hämta från molnet</button>
           <button type="button" id="syncPushBtn">↑ Spara till molnet</button>
+          <button type="button" id="createBinBtn">+ Skapa ny bin</button>
           <button type="button" id="saveSyncConfigBtn">Spara inställningar</button>
         </div>
         <div class="sync-log" id="syncStatusLog"></div>
@@ -8266,26 +8267,35 @@
 
     const SYNC_CONFIG_KEY = "hemlista_2026_sync_config_v1";
 
+    function normalizeBinId(rawVal) {
+      const s = String(rawVal || "").trim();
+      if (!s) return "";
+      const match = s.match(/([a-zA-Z0-9]{20,})/);
+      return match ? match[1] : s.replace(/^\/+|\/+$/g, "");
+    }
+
     function loadSyncConfig() {
       try {
         const raw = localStorage.getItem(SYNC_CONFIG_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
-            binId: String(parsed.binId || "").trim(),
+            binId: normalizeBinId(parsed.binId || ""),
             apiKey: String(parsed.apiKey || "").trim(),
             autoSync: Boolean(parsed.autoSync),
-            lastSyncAt: parsed.lastSyncAt || ""
+            lastSyncAt: parsed.lastSyncAt || "",
+            lastCloudUpdatedAt: parsed.lastCloudUpdatedAt || ""
           };
         }
       } catch (e) {
         console.warn("Kunde inte läsa synk-inställningar:", e);
       }
-      return { binId: "", apiKey: "", autoSync: false, lastSyncAt: "" };
+      return { binId: "", apiKey: "", autoSync: false, lastSyncAt: "", lastCloudUpdatedAt: "" };
     }
 
     let syncConfig = loadSyncConfig();
     let autoSyncTimer = null;
+    let isSyncing = false;
 
     function saveSyncConfig() {
       try {
@@ -8338,16 +8348,21 @@
       const binEl = document.getElementById("syncBinIdInput");
       const keyEl = document.getElementById("syncApiKeyInput");
       const autoEl = document.getElementById("syncAutoCheckbox");
-      if (binEl) syncConfig.binId = binEl.value.trim();
+      if (binEl) {
+        const cleaned = normalizeBinId(binEl.value);
+        syncConfig.binId = cleaned;
+        if (binEl.value !== cleaned) binEl.value = cleaned;
+      }
       if (keyEl) syncConfig.apiKey = keyEl.value.trim();
       if (autoEl) syncConfig.autoSync = Boolean(autoEl.checked);
       return saveSyncConfig();
     }
 
     function buildCloudPayload() {
+      const updatedAt = new Date().toISOString();
       return {
         app: "hemlista_2026",
-        updatedAt: new Date().toISOString(),
+        updatedAt,
         data: {
           rooms: state.rooms || INITIAL_DATA.rooms || [],
           items: state.items || [],
@@ -8356,15 +8371,70 @@
       };
     }
 
-    function extractCloudData(jsonResp) {
+    function extractCloudMetaAndData(jsonResp) {
       const rec = jsonResp && typeof jsonResp === "object" && jsonResp.record ? jsonResp.record : jsonResp;
+      const updatedAt = (rec && typeof rec.updatedAt === "string" && rec.updatedAt) ||
+        (jsonResp && jsonResp.metadata && jsonResp.metadata.createdAt) || "";
       if (rec && rec.data && Array.isArray(rec.data.items)) {
-        return rec.data;
+        return { updatedAt, data: rec.data };
       }
       if (rec && Array.isArray(rec.items)) {
-        return rec;
+        return { updatedAt, data: rec };
       }
       return null;
+    }
+
+    async function parseJsonBinError(res) {
+      try {
+        const errJson = await res.json();
+        return errJson.message || errJson.error || `HTTP ${res.status}`;
+      } catch (_) {
+        return `HTTP ${res.status}`;
+      }
+    }
+
+    async function createCloudBin() {
+      if (!readSyncInputsIntoConfig()) return false;
+      if (!syncConfig.apiKey) {
+        setSyncStatus("error", "Fyll i din X-Master-Key / API Key först för att skapa en bin.");
+        return false;
+      }
+      if (isSyncing) return false;
+      isSyncing = true;
+      setSyncStatus("busy", "Skapar ny bin i molnet...");
+      try {
+        const payload = buildCloudPayload();
+        const res = await fetch("https://api.jsonbin.io/v3/b", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": syncConfig.apiKey,
+            "X-Bin-Name": "hemlista_2026"
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error(await parseJsonBinError(res));
+        }
+        const created = await res.json();
+        const newId = created?.metadata?.id || created?.id || "";
+        if (!newId) {
+          throw new Error("Fick inget Bin ID från JSONBin.");
+        }
+        syncConfig.binId = normalizeBinId(newId);
+        syncConfig.lastCloudUpdatedAt = payload.updatedAt;
+        syncConfig.lastSyncAt = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        saveSyncConfig();
+        const binEl = document.getElementById("syncBinIdInput");
+        if (binEl) binEl.value = syncConfig.binId;
+        setSyncStatus("connected", `Ny bin skapad (${syncConfig.binId}) och sparad (${syncConfig.lastSyncAt}).`);
+        return true;
+      } catch (err) {
+        setSyncStatus("error", `Kunde inte skapa bin: ${err.message}`);
+        return false;
+      } finally {
+        isSyncing = false;
+      }
     }
 
     async function pushToCloud(silent = false) {
@@ -8373,19 +8443,23 @@
         if (!silent) setSyncStatus("error", "Fyll i både Bin ID och API Key först.");
         return false;
       }
-      setSyncStatus("busy", "Sparar till molnet...");
+      if (isSyncing) return false;
+      isSyncing = true;
+      if (!silent) setSyncStatus("busy", "Sparar till molnet...");
       try {
+        const payload = buildCloudPayload();
         const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(syncConfig.binId)}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
             "X-Master-Key": syncConfig.apiKey
           },
-          body: JSON.stringify(buildCloudPayload())
+          body: JSON.stringify(payload)
         });
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+          throw new Error(await parseJsonBinError(res));
         }
+        syncConfig.lastCloudUpdatedAt = payload.updatedAt;
         syncConfig.lastSyncAt = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         saveSyncConfig();
         setSyncStatus("connected", `Sparat till molnet (${syncConfig.lastSyncAt}).`);
@@ -8393,6 +8467,8 @@
       } catch (err) {
         setSyncStatus("error", `Kunde inte spara till molnet: ${err.message}`);
         return false;
+      } finally {
+        isSyncing = false;
       }
     }
 
@@ -8402,7 +8478,9 @@
         if (!silent) setSyncStatus("error", "Fyll i både Bin ID och API Key först.");
         return false;
       }
-      setSyncStatus("busy", "Hämtar från molnet...");
+      if (isSyncing) return false;
+      isSyncing = true;
+      if (!silent) setSyncStatus("busy", "Hämtar från molnet...");
       try {
         const res = await fetch(`https://api.jsonbin.io/v3/b/${encodeURIComponent(syncConfig.binId)}/latest`, {
           method: "GET",
@@ -8411,10 +8489,11 @@
           }
         });
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+          throw new Error(await parseJsonBinError(res));
         }
         const jsonResp = await res.json();
-        const cloudData = extractCloudData(jsonResp);
+        const parsedCloud = extractCloudMetaAndData(jsonResp);
+        const cloudData = parsedCloud?.data;
         if (!cloudData || !Array.isArray(cloudData.items)) {
           throw new Error("Ogiltigt dataformat i molnet");
         }
@@ -8425,11 +8504,17 @@
         };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
+        } catch (e) {
+          console.warn("Kunde inte spara hämtad data i localStorage:", e);
+          if (e && (e.name === "QuotaExceededError" || e.code === 22)) {
+            setSyncStatus("error", "Hämtad från molnet, men lokal lagring är full (t.ex. p.g.a. bilagor).");
+          }
+        }
         if (typeof applySidebarWidth === "function") {
           applySidebarWidth(state.sidebarWidth || DEFAULT_SIDEBAR_WIDTH);
         }
         render();
+        syncConfig.lastCloudUpdatedAt = parsedCloud.updatedAt || syncConfig.lastCloudUpdatedAt;
         syncConfig.lastSyncAt = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         saveSyncConfig();
         setSyncStatus("connected", `Hämtade ${state.items.length} punkter från molnet (${syncConfig.lastSyncAt}).`);
@@ -8437,6 +8522,8 @@
       } catch (err) {
         setSyncStatus("error", `Kunde inte hämta från molnet: ${err.message}`);
         return false;
+      } finally {
+        isSyncing = false;
       }
     }
 
@@ -8494,6 +8581,7 @@
       );
     });
 
+    document.getElementById("createBinBtn")?.addEventListener("click", createCloudBin);
     document.getElementById("syncPushBtn")?.addEventListener("click", () => pushToCloud(false));
     document.getElementById("syncPullBtn")?.addEventListener("click", () => pullFromCloud(false));
 
